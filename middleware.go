@@ -2,6 +2,7 @@ package wevitos
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 )
 
@@ -31,12 +32,21 @@ func Middleware(next http.Handler) http.Handler {
 
 				if ok {
 					frames := captureStack(3)
+					reqData := map[string]interface{}{
+						"method": r.Method,
+						"url":    r.URL.String(),
+						"host":   r.Host,
+					}
+
+					// Capture request body (up to 2KB)
+					if r.Body != nil {
+						if bodyBytes, err := io.ReadAll(io.LimitReader(r.Body, 2048)); err == nil && len(bodyBytes) > 0 {
+							reqData["body"] = string(bodyBytes)
+						}
+					}
+
 					metadata := map[string]interface{}{
-						"request": map[string]interface{}{
-							"method": r.Method,
-							"url":    r.URL.String(),
-							"host":   r.Host,
-						},
+						"request": reqData,
 					}
 
 					payload := map[string]interface{}{
